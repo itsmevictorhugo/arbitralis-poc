@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type { ZodIssue } from "zod";
 import type { InMemoryQueue } from "../queue/in-memory-queue.js";
 import { webhookPayloadSchema } from "../domain/webhook.js";
 import type { QueueWorker } from "../workers/queue-worker.js";
@@ -18,7 +19,8 @@ export function registerWebhookRoutes(
     if (!parsedPayload.success) {
       return reply.status(400).send({
         error: "invalid_webhook_payload",
-        message: "Payload do webhook invalido."
+        message: "Payload do webhook invalido.",
+        fields: getInvalidFields(parsedPayload.error.issues)
       });
     }
 
@@ -47,4 +49,10 @@ export function registerWebhookRoutes(
       jobId: job.id
     });
   });
+}
+
+function getInvalidFields(issues: ZodIssue[]) {
+  return [...new Set(issues.map((issue) => issue.path.join(".")))].filter(
+    Boolean
+  );
 }

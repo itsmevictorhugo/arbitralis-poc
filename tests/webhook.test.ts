@@ -53,7 +53,35 @@ describe("webhook endpoint", () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
       error: "invalid_webhook_payload",
-      message: "Payload do webhook invalido."
+      message: "Payload do webhook invalido.",
+      fields: ["messageId", "conversationId", "from", "timestamp"]
     });
+  });
+
+  it("does not echo invalid sensitive values in validation responses", async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/webhook",
+      payload: {
+        messageId: "wamid-123",
+        conversationId: "case-456",
+        from: "+5511999999999",
+        text: "",
+        timestamp: "not-a-date"
+      }
+    });
+
+    const body = response.json();
+
+    expect(response.statusCode).toBe(400);
+    expect(body).toEqual({
+      error: "invalid_webhook_payload",
+      message: "Payload do webhook invalido.",
+      fields: ["text", "timestamp"]
+    });
+    expect(JSON.stringify(body)).not.toContain("+5511999999999");
+    expect(JSON.stringify(body)).not.toContain("not-a-date");
   });
 });
